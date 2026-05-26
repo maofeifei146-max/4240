@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HRAS_AI算薪平台</title>
+<style>
+  /* ========== CSS Variables (飞书风格) ========== */
+  :root {
+    --primary: #3370ff;
+    --primary-hover: #2860e1;
+    --primary-light: #e8f0ff;
+    --primary-gradient: linear-gradient(135deg, #3370ff 0%, #5e4caf 100%);
+    --bg: #f5f6fa;
+    --bg-card: #ffffff;
+    --bg-sidebar: #1d1f2b;
+    --text-primary: #1f2329;
+    --text-secondary: #646a73;
+    --text-tertiary: #8f959e;
+    --text-sidebar: #bcc0c8;
+    --text-sidebar-active: #ffffff;
+    --border: #e5e6eb;
+    --border-light: #f0f1f5;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.06);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.08);
+    --shadow-glow: 0 0 20px rgba(51,112,255,0.15);
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+    --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    --font-mono: 'SF Mono', 'Monaco', 'Consolas', monospace;
+    --cyan: #00d4ff;
+    --purple: #7c5cfc;
+    --green: #00c9a7;
+    --orange: #ff8c42;
+  }
+
+  /* ========== Reset & Base ========== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ========== Sidebar ========== */
+  .sidebar {
+    width: 240px;
+    min-width: 240px;
+    background: var(--bg-sidebar);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+    transition: width var(--transition), min-width var(--transition);
+  }
+  .sidebar.collapsed {
+    width: 64px;
+    min-width: 64px;
+  }
+
+  .sidebar-logo {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    gap: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .sidebar.collapsed .sidebar-logo { padding: 0 16px; justify-content: center; }
+  .sidebar-logo .logo-icon {
+    width: 28px; height: 28px;
+    background: var(--primary-gradient);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; color: #fff;
+    flex-shrink: 0;
+  }
+  .sidebar-logo .logo-text {
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    white-space: nowrap;
+    letter-spacing: 0.5px;
+  }
+  .sidebar.collapsed .logo-text { display: none; }
+
+  .sidebar-nav {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 8px;
+  }
+  .sidebar-nav::-webkit-scrollbar { width: 4px; }
+  .sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+  /* Nav Section */
+  .nav-section {
+    margin-bottom: 8px;
+  }
+  .nav-section-title {
+    font-size: 11px;
+    color: rgba(255,255,255,0.25);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    padding: 16px 12px 6px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .sidebar.collapsed .nav-section-title { display: none; }
+
+  /* Nav Item */
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all var(--transition);
+    color: var(--text-sidebar);
+    font-size: 14px;
+    position: relative;
+    white-space: nowrap;
+    margin-bottom: 2px;
+    user-select: none;
+  }
+  .nav-item:hover {
+    background: rgba(255,255,255,0.06);
+    color: #fff;
+  }
+  .nav-item.active {
+    background: rgba(51,112,255,0.2);
+    color: #fff;
+  }
+  .nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    background: var(--primary);
+    border-radius: 0 3px 3px 0;
+  }
+  .nav-item .nav-icon {
+    width: 20px;
+    text-align: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .nav-item .nav-label {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sidebar.collapsed .nav-label { display: none; }
+  .nav-item .nav-arrow {
+    font-size: 10px;
+    transition: transform var(--transition);
+    flex-shrink: 0;
+  }
+  .sidebar.collapsed .nav-arrow { display: none; }
+  .nav-item.expanded .nav-arrow { transform: rotate(90deg); }
+
+  /* Sub Nav */
+  .nav-sub {
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.3s ease;
+  }
+  .nav-sub.open { max-height: 200px; }
+  .nav-sub .nav-item {
+    padding-left: 44px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.55);
+  }
+  .sidebar.collapsed .nav-sub { display: none; }
+
+  /* Sidebar Bottom */
+  .sidebar-bottom {
+    padding: 12px 8px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .collapse-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    color: rgba(255,255,255,0.35);
+    font-size: 13px;
+    transition: all var(--transition);
+  }
+  .collapse-btn:hover { color: #fff; background: rgba(255,255,255,0.06); }
+  .sidebar.collapsed .collapse-btn { justify-content: center; padding: 9px; }
+  .sidebar.collapsed .collapse-btn .btn-text { display: none; }
+
+  /* ========== Main ========== */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Top Bar */
+  .topbar {
+    height: 56px;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    flex-shrink: 0;
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-tertiary);
+  }
+  .breadcrumb span.current {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+  .breadcrumb .sep { color: var(--text-tertiary); }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .topbar-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--primary-gradient);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 13px; font-weight: 600;
+  }
+  .topbar-info { font-size: 13px; color: var(--text-secondary); }
+
+  /* Content */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 32px;
+  }
+  .content::-webkit-scrollbar { width: 6px; }
+  .content::-webkit-scrollbar-thumb { background: #d0d5dd; border-radius: 6px; }
+
+  /* ========== Hero Section ========== */
+  .hero {
+    background: linear-gradient(135deg, #1a1f36 0%, #262d4a 50%, #1d2340 100%);
+    border-radius: var(--radius-xl);
+    padding: 40px 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    overflow: hidden;
+    position: relative;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(51,112,255,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -30%;
+    left: 30%;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(124,92,252,0.1) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .hero-content { position: relative; z-index: 1; flex: 1; }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(51,112,255,0.15);
+    border: 1px solid rgba(51,112,255,0.25);
+    color: #84adff;
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+  }
+  .hero-badge .dot {
+    width: 6px; height: 6px;
+    background: var(--cyan);
+    border-radius: 50%;
+    animation: pulse-dot 2s infinite;
+  }
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.5); }
+  }
+  .hero h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+    line-height: 1.3;
+  }
+  .hero h1 .highlight {
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero p {
+    font-size: 14px;
+    color: rgba(255,255,255,0.55);
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+  .hero-illustration {
+    position: relative;
+    z-index: 1;
+    flex-shrink: 0;
+    margin-left: 40px;
+  }
+  .hero-illustration .orbit {
+    width: 160px; height: 160px;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 50%;
+    position: relative;
+    animation: orbit-rotate 20s linear infinite;
+  }
+  @keyframes orbit-rotate { 100% { transform: rotate(360deg); } }
+  .hero-illustration .planet {
+    position: absolute;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    color: #fff;
+  }
+  .planet-1 { background: var(--primary-gradient); top: -18px; left: 62px; }
+  .planet-2 { background: linear-gradient(135deg, var(--cyan), var(--primary)); top: 62px; right: -18px; }
+  .planet-3 { background: linear-gradient(135deg, var(--purple), var(--primary)); bottom: -18px; left: 62px; }
+
+  /* ========== Module Cards ========== */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .section-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .section-subtitle {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin-top: 2px;
+  }
+  .section-badge {
+    font-size: 12px;
+    color: var(--primary);
+    background: var(--primary-light);
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+
+  .module-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .module-card {
+    background: var(--bg-card);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    padding: 24px;
+    cursor: pointer;
+    transition: all var(--transition);
+    position: relative;
+    overflow: hidden;
+  }
+  .module-card:hover {
+    border-color: var(--primary);
+    box-shadow: var(--shadow-glow);
+    transform: translateY(-2px);
+  }
+  .module-card::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 120px; height: 120px;
+    background: radial-gradient(circle at top right, rgba(51,112,255,0.04), transparent 70%);
+    border-radius: 0 0 0 120px;
+    pointer-events: none;
+    transition: all var(--transition);
+  }
+  .module-card:hover::after {
+    background: radial-gradient(circle at top right, rgba(51,112,255,0.08), transparent 70%);
+  }
+  .module-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    position: relative;
+    z-index: 1;
+  }
+  .module-card-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex;
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+  .icon-regular { background: linear-gradient(135deg, #e8f0ff, #d6e4ff); color: var(--primary); }
+  .icon-outsource { background: linear-gradient(135deg, #f0e8ff, #e4d6ff); color: var(--purple); }
+  .icon-reports { background: linear-gradient(135deg, #e8fff5, #d1f7e5); color: var(--green); }
+  .icon-settings { background: linear-gradient(135deg, #fff3e8, #ffe8d1); color: var(--orange); }
+
+  .module-card-tag {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  .tag-ai {
+    background: linear-gradient(135deg, rgba(0,212,255,0.12), rgba(51,112,255,0.12));
+    color: var(--primary);
+    border: 1px solid rgba(51,112,255,0.15);
+  }
+  .tag-new {
+    background: linear-gradient(135deg, rgba(0,201,167,0.12), rgba(0,201,167,0.06));
+    color: var(--green);
+    border: 1px solid rgba(0,201,167,0.2);
+  }
+
+  .module-card h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    position: relative;
+    z-index: 1;
+  }
+  .module-card p {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    margin-bottom: 16px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Tech Button */
+  .btn-tech {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    border: none;
+    position: relative;
+    z-index: 1;
+    transition: all var(--transition);
+    letter-spacing: 0.3px;
+  }
+  .btn-primary-tech {
+    background: var(--primary-gradient);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(51,112,255,0.25);
+  }
+  .btn-primary-tech:hover {
+    box-shadow: 0 4px 16px rgba(51,112,255,0.4);
+    transform: translateY(-1px);
+  }
+  .btn-outline-tech {
+    background: transparent;
+    color: var(--primary);
+    border: 1px solid var(--primary);
+  }
+  .btn-outline-tech:hover {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    box-shadow: 0 2px 8px rgba(51,112,255,0.1);
+  }
+  .btn-ghost-tech {
+    background: transparent;
+    color: var(--text-secondary);
+  }
+  .btn-ghost-tech:hover { color: var(--primary); background: var(--primary-light); }
+
+  .btn-tech .btn-arrow {
+    transition: transform var(--transition);
+    font-size: 10px;
+  }
+  .btn-tech:hover .btn-arrow { transform: translateX(2px); }
+
+  /* ========== Workflow Section ========== */
+  .workflow-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 28px 32px;
+    margin-bottom: 28px;
+  }
+  .workflow-steps {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    margin-top: 20px;
+  }
+  .workflow-step {
+    flex: 1;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    position: relative;
+  }
+  .workflow-step-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .workflow-step-info h4 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+  .workflow-step-info p {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    line-height: 1.5;
+  }
+  .workflow-connector {
+    flex: 0 0 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 14px;
+  }
+  .workflow-connector .line {
+    width: 100%;
+    height: 1px;
+    background: var(--border);
+    position: relative;
+  }
+  .workflow-connector .line::after {
+    content: '→';
+    position: absolute;
+    right: -4px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-tertiary);
+    font-size: 12px;
+  }
+
+  /* ========== Insight Cards ========== */
+  .insight-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .insight-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    transition: all var(--transition);
+  }
+  .insight-card:hover {
+    border-color: var(--primary);
+    box-shadow: var(--shadow-md);
+  }
+  .insight-card .insight-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    margin-bottom: 12px;
+    background: var(--primary-light);
+  }
+  .insight-card h4 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .insight-card p {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  /* ========== Responsive ========== */
+  @media (max-width: 1200px) {
+    .module-grid { grid-template-columns: 1fr; }
+    .insight-grid { grid-template-columns: 1fr; }
+    .hero { flex-direction: column; }
+    .hero-illustration { margin-left: 0; margin-top: 24px; }
+  }
+
+  /* ========== Tech Glow Effect ========== */
+  .glow-border {
+    position: relative;
+  }
+  .glow-border::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: var(--primary-gradient);
+    opacity: 0;
+    z-index: -1;
+    transition: opacity var(--transition);
+  }
+  .glow-border:hover::before { opacity: 1; }
+
+  /* ========== Pulse Ring ========== */
+  .pulse-ring {
+    position: absolute;
+    width: 8px; height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    top: 4px; right: 4px;
+  }
+  .pulse-ring::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 2px solid var(--green);
+    animation: pulse-ring 2s infinite;
+  }
+  @keyframes pulse-ring {
+    0% { transform: scale(0.8); opacity: 0.8; }
+    100% { transform: scale(2.2); opacity: 0; }
+  }
+
+  /* ========== Status Overview Strip ========== */
+  .status-strip {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .status-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 20px 24px;
+    cursor: pointer;
+    transition: all var(--transition);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .status-card:hover {
+    border-color: var(--primary);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+  }
+  .status-card-indicator {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .indicator-warning { background: linear-gradient(135deg, #ff8c42, #f56c2d); }
+  .indicator-normal  { background: linear-gradient(135deg, #00c9a7, #00a885); }
+
+  .status-card-body { flex: 1; min-width: 0; }
+  .status-card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+  }
+  .status-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .status-metric {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .status-metric .metric-icon {
+    width: 18px; height: 18px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+  .metric-normal   { background: #e8fff5; color: var(--green); }
+  .metric-warning  { background: #fff3e8; color: var(--orange); }
+  .metric-danger   { background: #ffe8ea; color: #f54a4a; }
+  .metric-value {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .metric-label {
+    color: var(--text-tertiary);
+  }
+  .status-progress {
+    height: 4px;
+    background: var(--border-light);
+    border-radius: 4px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+  .status-progress-bar {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.6s ease;
+  }
+  .progress-normal  { background: linear-gradient(90deg, var(--green), #00d4aa); }
+  .progress-warning { background: linear-gradient(90deg, var(--orange), #ffab6b); }
+
+  .status-card-arrow {
+    font-size: 17px;
+    color: var(--text-tertiary);
+    flex-shrink: 0;
+    transition: all var(--transition);
+  }
+  .status-card:hover .status-card-arrow {
+    color: var(--primary);
+    transform: translateX(3px);
+  }
+
+  @media (max-width: 1200px) {
+    .status-strip { grid-template-columns: 1fr; }
+    .status-card { flex-wrap: wrap; }
+  }
+
+  /* ========== Feature List ========== */
+  .feature-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .feature-chip {
+    font-size: 12px;
+    padding: 4px 10px;
+    background: var(--bg);
+    border-radius: 6px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .feature-chip .chip-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--primary);
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== Sidebar ==================== -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+        <span class="logo-text">HRAS_AI算薪平台</span>
+  </div>
+
+  <nav class="sidebar-nav">
+    <!-- 首页 -->
+    <div class="nav-section">
+      <div class="nav-section-title">主导航</div>
+      <div class="nav-item active" data-page="home">
+        <span class="nav-label">首页</span>
+      </div>
+    </div>
+
+    <!-- 薪酬计算 -->
+    <div class="nav-section">
+      <div class="nav-section-title">薪酬计算</div>
+      <div class="nav-item" data-toggle="payroll">
+                <span class="nav-label">薪酬计算</span>
+              </div>
+      <div class="nav-sub" id="sub-payroll">
+        <div class="nav-item" data-page="regular-payroll">
+                    <span class="nav-label">正式工算薪</span>
+        </div>
+        <div class="nav-item" data-page="outsource-payroll">
+                    <span class="nav-label">外包工算薪</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 工作台 -->
+    <div class="nav-section">
+      <div class="nav-section-title">工作台</div>
+      <div class="nav-item" data-toggle="workbench">
+                <span class="nav-label">工作台</span>
+              </div>
+      <div class="nav-sub" id="sub-workbench">
+        <div class="nav-item" data-page="my-tasks">
+                    <span class="nav-label">我的任务</span>
+        </div>
+        <div class="nav-item" data-page="history">
+                    <span class="nav-label">历史记录</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 报表 -->
+    <div class="nav-section">
+      <div class="nav-section-title">数据分析</div>
+      <div class="nav-item" data-page="reports">
+                <span class="nav-label">报表分析</span>
+      </div>
+    </div>
+
+    <!-- 系统设置 -->
+    <div class="nav-section">
+      <div class="nav-section-title">管理</div>
+      <div class="nav-item" data-page="settings">
+                <span class="nav-label">系统设置</span>
+      </div>
+    </div>
+  </nav>
+
+  <div class="sidebar-bottom">
+    <div class="collapse-btn" onclick="toggleSidebar()">
+            <span class="btn-text">收起菜单</span>
+    </div>
+  </div>
+</aside>
+
+<!-- ==================== Main ==================== -->
+<div class="main">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-info">HRAS · AI 算薪平台</span>
+      <div class="topbar-avatar">M</div>
+    </div>
+  </header>
+
+  <!-- Content Area -->
+  <main class="content" id="main-content">
+    <!-- ======= Page: 首页 (默认) ======= -->
+    <div class="page page-home" id="page-home">
+
+      <!-- Hero -->
+      <section class="hero">
+        <div class="hero-content">
+          <div class="hero-badge">
+            <span class="dot"></span> AI 驱动 · 智能薪酬
+          </div>
+          <h1>欢迎来到 <span class="highlight">HRAS_AI算薪平台</span></h1>
+          <p>一站式薪酬计算工作台 —— 集成正式工与外包工 AI 算薪能力，让薪酬管理更高效、更精准。</p>
+          <div style="margin-top:20px; display:flex; gap:12px;">
+            <button class="btn-tech btn-primary-tech" onclick="navigateTo('regular-payroll')">
+               开始算薪 <span class="btn-arrow">→</span>
+            </button>
+            <button class="btn-tech btn-outline-tech" onclick="navigateTo('outsource-payroll')">
+              外包工算薪 <span class="btn-arrow">→</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 状态概览 -->
+      <div class="status-strip">
+        <!-- 正式工算薪状态 -->
+        <div class="status-card" onclick="navigateTo('regular-payroll')">
+          <div class="status-card-indicator indicator-warning">!</div>
+          <div class="status-card-body">
+            <div class="status-card-title">正式工算薪</div>
+            <div class="status-metrics">
+              <div class="status-metric">
+                <span class="metric-icon metric-normal">&#10003;</span>
+                <span class="metric-label">完成进度</span>
+                <span class="metric-value">85%</span>
+              </div>
+              <div class="status-metric">
+                <span class="metric-icon metric-warning">!</span>
+                <span class="metric-label">待处理</span>
+                <span class="metric-value" style="color:var(--orange)">3项</span>
+              </div>
+              <div class="status-metric">
+                <span class="metric-icon metric-danger">&#9888;</span>
+                <span class="metric-label">异常</span>
+                <span class="metric-value" style="color:#f54a4a">2条</span>
+              </div>
+            </div>
+            <div class="status-progress">
+              <div class="status-progress-bar progress-warning" style="width:85%"></div>
+            </div>
+          </div>
+          <span class="status-card-arrow">&#8594;</span>
+        </div>
+
+        <!-- 外包工算薪状态 -->
+        <div class="status-card" onclick="navigateTo('outsource-payroll')">
+          <div class="status-card-indicator indicator-normal">&#10003;</div>
+          <div class="status-card-body">
+            <div class="status-card-title">外包工算薪</div>
+            <div class="status-metrics">
+              <div class="status-metric">
+                <span class="metric-icon metric-normal">&#10003;</span>
+                <span class="metric-label">完成进度</span>
+                <span class="metric-value">92%</span>
+              </div>
+              <div class="status-metric">
+                <span class="metric-icon metric-warning">!</span>
+                <span class="metric-label">待处理</span>
+                <span class="metric-value" style="color:var(--orange)">1项</span>
+              </div>
+              <div class="status-metric">
+                <span class="metric-icon metric-normal">&#10003;</span>
+                <span class="metric-label">异常</span>
+                <span class="metric-value">0条</span>
+              </div>
+            </div>
+            <div class="status-progress">
+              <div class="status-progress-bar progress-normal" style="width:92%"></div>
+            </div>
+          </div>
+          <span class="status-card-arrow">&#8594;</span>
+        </div>
+      </div>
+
+      <!-- 核心模块 -->
+      <div class="section-header">
+        <div>
+          <div class="section-title">核心算薪模块</div>
+          <div class="section-subtitle">选择对应模块开始 AI 辅助算薪</div>
+        </div>
+        <span class="section-badge">2 个 AI 引擎</span>
+      </div>
+
+      <div class="module-grid">
+        <!-- 正式工算薪 Card -->
+        <div class="module-card glow-border" onclick="navigateTo('regular-payroll')">
+          <div class="module-card-header">
+            <div class="module-card-icon icon-regular">
+              <span class="pulse-ring"></span>
+            </div>
+            <span class="module-card-tag tag-ai">AI 引擎</span>
+          </div>
+          <h3>正式工算薪</h3>
+          <p>面向正式编制员工的智能薪酬核算，支持多 BU、多岗位类别的自动化计算与校验。</p>
+          <div class="feature-list">
+            <span class="feature-chip"><span class="chip-dot"></span>自动核算</span>
+            <span class="feature-chip"><span class="chip-dot"></span>规则校验</span>
+            <span class="feature-chip"><span class="chip-dot"></span>批量处理</span>
+            <span class="feature-chip"><span class="chip-dot"></span>异常预警</span>
+          </div>
+          <div style="margin-top:16px;">
+            <button class="btn-tech btn-primary-tech" style="font-size:12px; padding:8px 16px;">
+              进入模块 <span class="btn-arrow">→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 外包工算薪 Card -->
+        <div class="module-card glow-border" onclick="navigateTo('outsource-payroll')">
+          <div class="module-card-header">
+            <div class="module-card-icon icon-outsource">
+              <span class="pulse-ring"></span>
+            </div>
+            <span class="module-card-tag tag-new">已节省 98h</span>
+          </div>
+          <h3>外包工算薪</h3>
+          <p>面向外包人员的薪酬核算，已通过 AI 自动化节省约 98 小时人工核算工作量。</p>
+          <div class="feature-list">
+            <span class="feature-chip"><span class="chip-dot"></span>批量导入</span>
+            <span class="feature-chip"><span class="chip-dot"></span>自动匹配</span>
+            <span class="feature-chip"><span class="chip-dot"></span>差异对比</span>
+            <span class="feature-chip"><span class="chip-dot"></span>一键导出</span>
+          </div>
+          <div style="margin-top:16px;">
+            <button class="btn-tech btn-primary-tech" style="font-size:12px; padding:8px 16px; background: linear-gradient(135deg, #7c5cfc, #5e4caf); box-shadow: 0 2px 8px rgba(124,92,252,0.25);">
+              进入模块 <span class="btn-arrow">→</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 工作流 -->
+      <section class="workflow-section">
+        <div class="section-header" style="margin-bottom:0;">
+          <div>
+            <div class="section-title">算薪工作流</div>
+            <div class="section-subtitle">标准化 AI 辅助算薪流程</div>
+          </div>
+        </div>
+        <div class="workflow-steps">
+          <div class="workflow-step">
+            <div class="workflow-step-num">1</div>
+            <div class="workflow-step-info">
+              <h4>数据准备</h4>
+              <p>导入考勤、绩效等基础数据</p>
+            </div>
+          </div>
+          <div class="workflow-connector"><div class="line"></div></div>
+          <div class="workflow-step">
+            <div class="workflow-step-num">2</div>
+            <div class="workflow-step-info">
+              <h4>AI 计算</h4>
+              <p>智能匹配规则并自动核算</p>
+            </div>
+          </div>
+          <div class="workflow-connector"><div class="line"></div></div>
+          <div class="workflow-step">
+            <div class="workflow-step-num">3</div>
+            <div class="workflow-step-info">
+              <h4>结果校验</h4>
+              <p>自动对比校验异常数据</p>
+            </div>
+          </div>
+          <div class="workflow-connector"><div class="line"></div></div>
+          <div class="workflow-step">
+            <div class="workflow-step-num">4</div>
+            <div class="workflow-step-info">
+              <h4>审核发布</h4>
+              <p>人工复核确认后输出结果</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ======= Placeholder Pages ======= -->
+    <div class="page" id="page-regular-payroll" style="display:none;">
+      <div style="padding:40px;text-align:center;color:var(--text-tertiary);">
+        <h3 style="color:var(--text-primary);">正式工算薪</h3>
+        <p>模块开发中，敬请期待...</p>
+      </div>
+    </div>
+    <div class="page" id="page-outsource-payroll" style="display:none;">
+      <div style="padding:40px;text-align:center;color:var(--text-tertiary);">
+        <h3 style="color:var(--text-primary);">外包工算薪</h3>
+        <p>模块开发中，敬请期待...</p>
+      </div>
+    </div>
+    <div class="page" id="page-my-tasks" style="display:none;">
+      <div style="padding:40px;text-align:center;color:var(--text-tertiary);">
+        <h3 style="color:var(--text-primary);">我的任务</h3>
+        <p>模块开发中，敬请期待...</p>
+      </div>
+    </div>
+    <div class="page" id="page-history" style="display:none;">
+      <div style="padding:40px;text-align:center;color:var(--text-tertiary);">
+        <h3 style="color:var(--text-primary);">历史记录</h3>
+        <p>模块开发中，敬请期待...</p>
+      </div>
+    </div>
+    <div class="page" id="page-reports" style="display:none;">
+      <div style="padding:40px;text-align:center;color:var(--text-tertiary);">
+        <h3 style="color:var(--text-primary);">报表分析</h3>
+        <p>模块开发中，敬请期待...</p>
+      </div>
+    </div>
+    <div class="page" id="page-settings" style="display:none;">
+      <div style="padding:40px;text-align:center;color:var(--text-tertiary);">
+        <h3 style="color:var(--text-primary);">系统设置</h3>
+        <p>模块开发中，敬请期待...</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ==================== Scripts ==================== -->
+<script>
+  // Sidebar toggle
+  function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const btn = sidebar.querySelector('.collapse-btn .btn-text');
+    sidebar.classList.toggle('collapsed');
+    btn.textContent = sidebar.classList.contains('collapsed') ? '展开菜单' : '收起菜单';
+  }
+
+  // Toggle sub-menus
+  document.querySelectorAll('[data-toggle]').forEach(item => {
+    item.addEventListener('click', function(e) {
+      const subId = 'sub-' + this.getAttribute('data-toggle');
+      const sub = document.getElementById(subId);
+      this.classList.toggle('expanded');
+      sub.classList.toggle('open');
+    });
+  });
+
+  // Navigate to page
+  function navigateTo(pageName) {
+    // Hide all pages
+    document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+    // Show target
+    const target = document.getElementById('page-' + pageName);
+    if (target) target.style.display = 'block';
+
+    // Update sidebar active
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.classList.remove('active');
+      if (item.getAttribute('data-page') === pageName) {
+        item.classList.add('active');
+      }
+    });
+
+    // Scroll to top
+    document.getElementById('main-content').scrollTop = 0;
+  }
+
+  // Click handler for nav items with data-page
+  document.querySelectorAll('.nav-item[data-page]').forEach(item => {
+    item.addEventListener('click', function(e) {
+      e.stopPropagation();
+      navigateTo(this.getAttribute('data-page'));
+    });
+  });
+
+  // Set initial state: home page active
+  navigateTo('home');
+</script>
+
+</body>
+</html>
